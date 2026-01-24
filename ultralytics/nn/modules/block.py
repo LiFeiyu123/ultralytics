@@ -1,4 +1,5 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
+# YOLO11核心模块实现文件，包含C3k2、C2PSA、SPPF等关键网络模块的定义
 """Block modules."""
 
 from __future__ import annotations

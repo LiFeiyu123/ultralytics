@@ -1,4 +1,5 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
+# YOLO11损失函数实现文件，包含各种任务的损失计算逻辑
 
 from __future__ import annotations
 

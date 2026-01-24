@@ -1,4 +1,5 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
+# YOLO11 Transformer模块实现文件，包含注意力机制和Transformer相关组件
 """Transformer modules."""
 
 from __future__ import annotations

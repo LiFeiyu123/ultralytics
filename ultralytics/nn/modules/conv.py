@@ -1,4 +1,5 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
+# YOLO11卷积模块实现文件，包含各种卷积操作和注意力机制
 """Convolution modules."""
 
 from __future__ import annotations
