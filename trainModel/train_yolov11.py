@@ -12,18 +12,15 @@
 from ultralytics import YOLO
 
 if __name__ == '__main__':
-    # 加载模型
-    # 可选模型:
-    # - yolo11n.pt: 最快，参数少，但精度较低
-    # - yolo11s.pt: 推荐，速度和精度平衡
-    # - yolo11m.pt: 更高精度，但速度较慢
-    # - yolo11l.pt: 高精度
-    # - yolo11x.pt: 最高精度，但速度最慢
-    model = YOLO("yolo11n.pt")  # 使用 n 模型获得更快的速度
+    # 加载模型 - 使用改进后的yolo11.yaml配置并基于预训练权重
+    # 1. 首先从yolo11.yaml配置文件构建模型架构
+    # 2. 然后加载yolo11n.pt预训练权重
+    # 3. 这样可以应用你的模型改进并保留预训练知识
+    model = YOLO("../ultralytics/cfg/models/11/yolo11.yaml").load("yolo11n.pt")  # 加载改进后的模型配置和预训练权重
 
     # 开始训练 - 使用平衡策略
     model.train(
-        data='../config1.yaml',
+        data='./conf/config1.yaml',
 
         # ========== 基础参数 ==========
         epochs=500,  # 训练轮次（可根据需要调整）
@@ -47,22 +44,23 @@ if __name__ == '__main__':
         dfl=1.5,  # DFL损失权重
 
         # ========== 数据增强 - 基础 ==========
-        hsv_h=0.015,  # 色调增强范围
-        hsv_s=0.7,  # 饱和度增强范围
-        hsv_v=0.4,  # 明度增强范围
-        degrees=10.0,  # 旋转角度 (±10度) - 提升鲁棒性
-        translate=0.2,  # 平移比例 (20%)
-        scale=0.9,  # 缩放范围 (0.5-1.5)
-        shear=5.0,  # 剪切角度 (±5度)
-        perspective=0.0001,  # 透视变换
-        flipud=0.0,  # 上下翻转概率 (通常为0)
-        fliplr=0.5,  # 左右翻转概率 (50%)
+        # 已经本地增强，暂时注释掉
+        # hsv_h=0.015,  # 色调增强范围
+        # hsv_s=0.7,  # 饱和度增强范围
+        # hsv_v=0.4,  # 明度增强范围
+        # degrees=10.0,  # 旋转角度 (±10度) - 提升鲁棒性
+        # translate=0.2,  # 平移比例 (20%)
+        # scale=0.9,  # 缩放范围 (0.5-1.5)
+        # shear=5.0,  # 剪切角度 (±5度)
+        # perspective=0.0001,  # 透视变换
+        # flipud=0.0,  # 上下翻转概率 (通常为0)
+        # fliplr=0.5,  # 左右翻转概率 (50%)
 
         # ========== 数据增强 - 高级 ==========
         mosaic=0.5,  # Mosaic增强概率降低到50%以减少内存使用
         mixup=0.0,  # 暂时禁用Mixup增强以减少内存使用
         copy_paste=0.0,  # 暂时禁用Copy-Paste增强以减少内存使用
-        erasing=0.2,  # 随机擦除概率降低到20%以减少内存使用
+        erasing=0.3,  # 随机擦除概率降低到20%以减少内存使用
         auto_augment='',  # 暂时禁用自动增强策略以减少内存使用
 
         # ========== 训练策略 ==========
@@ -80,9 +78,12 @@ if __name__ == '__main__':
         verbose=True,  # 详细输出
 
         # ========== 项目设置 ==========
-        project='../runs/detect',
-        name='train_optimized-addDataSet6',
+        project='./runs/detect',
+        name='train_optimized-addDataSet7',
         exist_ok=False,  # 不允许覆盖同名项目
+        
+        # ========== 其他设置 ==========
+        amp=False,  # 禁用AMP以避免yolo26n.pt下载失败问题
     )
 
     print("\n" + "=" * 60)
