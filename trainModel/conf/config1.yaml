@@ -3,27 +3,33 @@
 train:
   - /mnt/dataset1/train  # 第一个训练集
   - /mnt/dataset3/train  # 可继续添加更多
-  - /mnt/dataset5/train
-  - /mnt/dataset6/train
-  - /mnt/dataset7_aug/train
+  - /mnt/dataset5(chunk)/train
+  - /mnt/dataset6(chunk)/train
+  - /mnt/dataset8/train
+  - /mnt/dataset9/train
+  #- /mnt/dataset7_aug(chunk)/train
 
 # 2. 多个验证集（同理，用列表指定）
 val:
   - /mnt/dataset1/val
   - /mnt/dataset3/val
-  - /mnt/dataset5/val
-  - /mnt/dataset6/val
-  - /mnt/dataset7_aug/val
+  - /mnt/dataset5(chunk)/val
+  - /mnt/dataset6(chunk)/val
+  - /mnt/dataset8/val
+  - /mnt/dataset9/val
+  #- /mnt/dataset7_aug/val
 
 # 3. 测试集（YOLOv5/YOLOv8 支持 test 字段，用于独立测试）
 test:
   - /mnt/dataset1/test
   - /mnt/dataset3/test
-  - /mnt/dataset5/test
-  - /mnt/dataset6/test
-  - /mnt/dataset7_aug/test
+  - /mnt/dataset5(chunk)/test
+  - /mnt/dataset6(chunk)/test
+  - /mnt/dataset8/test
+  - /mnt/dataset9/test
+  #- /mnt/dataset7_aug/test
 
-# 类别数量（必须与 names 长度一致）
+# 类别数量（必须与 names 长度一致）s
 nc: 6
 
 # 类别名称（顺序对应标注文件中的 ID：0=person，1=hook）

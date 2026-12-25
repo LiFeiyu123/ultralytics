@@ -1,0 +1,11 @@
+# 1. 多个训练集（用列表指定，- 开头的每一行都是一个训练集路径）
+# 该文件主要用于训练模型来标注数据
+train:
+  - D:\文献\素材\Crane-hook-position-perception-main\frames2\annotated_dataset
+val:
+  - D:\文献\素材\Crane-hook-position-perception-main\frames2\annotated_dataset
+test:
+# - D:\文献\素材\塔吊\塔吊第九周\dataset1\test
+nc: 6
+
+names: ['person', 'hook', 'board', 'steel pipe', 'rebar', 'hopper']
