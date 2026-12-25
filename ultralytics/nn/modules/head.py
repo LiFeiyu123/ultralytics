@@ -20,31 +20,7 @@ from .conv import Conv, DWConv
 from .transformer import MLP, DeformableTransformerDecoder, DeformableTransformerDecoderLayer
 from .utils import bias_init_with_prob, linear_init
 
-class SEAttention(nn.Module):
-    """Squeeze-and-Excitation Attention Mechanism for channel-wise feature recalibration.
-    
-    Args:
-        c1 (int): Number of input channels.
-        r (int): Reduction ratio for the squeeze operation.
-    """
-    def __init__(self, c1, r=16):
-        super().__init__()
-        self.avg_pool = nn.AdaptiveAvgPool2d(1)
-        self.fc = nn.Sequential(
-            nn.Linear(c1, c1 // r, bias=False),
-            nn.SiLU(),
-            nn.Linear(c1 // r, c1, bias=False),
-            nn.Sigmoid()
-        )
-    
-    def forward(self, x):
-        """Forward pass through SE Attention layer."""
-        b, c, _, _ = x.size()
-        y = self.avg_pool(x).view(b, c)
-        y = self.fc(y).view(b, c, 1, 1)
-        return x * y.expand_as(x)
-
-__all__ = "OBB", "Classify", "Detect", "Pose", "RTDETRDecoder", "Segment", "YOLOEDetect", "YOLOESegment", "v10Detect", "SEAttention"
+__all__ = "OBB", "Classify", "Detect", "Pose", "RTDETRDecoder", "Segment", "YOLOEDetect", "YOLOESegment", "v10Detect"
 
 
 class Detect(nn.Module):
@@ -1165,8 +1141,6 @@ class v10Detect(Detect):
         max_det (int): Maximum number of detections.
         cv3 (nn.ModuleList): Light classification head layers.
         one2one_cv3 (nn.ModuleList): One-to-one classification head layers.
-        se (nn.ModuleList): Squeeze-and-Excitation attention layers for feature recalibration.
-        one2one_se (nn.ModuleList): One-to-one SE attention layers.
 
     Methods:
         __init__: Initialize the v10Detect object with specified number of classes and input channels.
@@ -1192,16 +1166,10 @@ class v10Detect(Detect):
         """
         super().__init__(nc, ch)
         c3 = max(ch[0], min(self.nc, 100))  # channels
-        
-        # Add SE attention layers
-        self.se = nn.ModuleList(SEAttention(x) for x in ch)
-        self.one2one_se = copy.deepcopy(self.se)
-        
-        # Light cls head with SE attention
+        # Light cls head
         self.cv3 = nn.ModuleList(
             nn.Sequential(
                 nn.Sequential(Conv(x, x, 3, g=x), Conv(x, c3, 1)),
-                SEAttention(c3),  # Add SE attention
                 nn.Sequential(Conv(c3, c3, 3, g=c3), Conv(c3, c3, 1)),
                 nn.Conv2d(c3, self.nc, 1),
             )
@@ -1209,41 +1177,6 @@ class v10Detect(Detect):
         )
         self.one2one_cv3 = copy.deepcopy(self.cv3)
 
-    def forward(self, x: list[torch.Tensor]) -> list[torch.Tensor] | tuple:
-        """Process features with SE attention to generate detections."""
-        if self.end2end:
-            return self.forward_end2end(x)
-        
-        # Apply SE attention to feature maps
-        for i in range(self.nl):
-            x[i] = self.se[i](x[i])
-            x[i] = torch.cat((self.cv2[i](x[i]), self.cv3[i](x[i])), 1)
-        if self.training:
-            return x
-        y = self._inference(x)
-        return y if self.export else (y, x)
-
-    def forward_end2end(self, x: list[torch.Tensor]) -> dict | tuple:
-        """Perform forward pass with SE attention for end-to-end detection."""
-        x_detach = [xi.detach() for xi in x]
-        
-        # Apply SE attention to detached features for one-to-one detection
-        for i in range(self.nl):
-            x_detach[i] = self.one2one_se[i](x_detach[i])
-            x_detach[i] = torch.cat((self.one2one_cv2[i](x_detach[i]), self.one2one_cv3[i](x_detach[i])), 1)
-        
-        # Apply SE attention to features for one-to-many detection
-        for i in range(self.nl):
-            x[i] = self.se[i](x[i])
-            x[i] = torch.cat((self.cv2[i](x[i]), self.cv3[i](x[i])), 1)
-        
-        if self.training:  # Training path
-            return {"one2many": x, "one2one": x_detach}
-
-        y = self._inference(x_detach)
-        y = self.postprocess(y.permute(0, 2, 1), self.max_det, self.nc)
-        return y if self.export else (y, {"one2many": x, "one2one": x_detach})
-
     def fuse(self):
         """Remove the one2many head for inference optimization."""
-        self.cv2 = self.cv3 = self.se = nn.ModuleList([nn.Identity()] * self.nl)
+        self.cv2 = self.cv3 = nn.ModuleList([nn.Identity()] * self.nl)
