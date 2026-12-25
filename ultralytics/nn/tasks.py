@@ -95,75 +95,74 @@ from ultralytics.utils.torch_utils import (
 
 
 class BaseModel(torch.nn.Module):
-    """Base class for all YOLO models in the Ultralytics family.
+    """Ultralytics系列所有YOLO模型的基类。
 
-    This class provides common functionality for YOLO models including forward pass handling, model fusion, information
-    display, and weight loading capabilities.
+    此类为YOLO模型提供通用功能,包括前向传播处理、模型融合、信息显示和权重加载功能。
 
-    Attributes:
-        model (torch.nn.Module): The neural network model.
-        save (list): List of layer indices to save outputs from.
-        stride (torch.Tensor): Model stride values.
+    属性:
+        model (torch.nn.Module): 神经网络模型。
+        save (list): 要保存输出的层索引列表。
+        stride (torch.Tensor): 模型步长值。
 
-    Methods:
-        forward: Perform forward pass for training or inference.
-        predict: Perform inference on input tensor.
-        fuse: Fuse Conv2d and BatchNorm2d layers for optimization.
-        info: Print model information.
-        load: Load weights into the model.
-        loss: Compute loss for training.
+    方法:
+        forward: 执行训练或推理的前向传播。
+        predict: 对输入张量执行推理。
+        fuse: 融合Conv2d和BatchNorm2d层以进行优化。
+        info: 打印模型信息。
+        load: 将权重加载到模型中。
+        loss: 计算训练损失。
 
-    Examples:
-        Create a BaseModel instance
+    示例:
+        创建BaseModel实例
         >>> model = BaseModel()
-        >>> model.info()  # Display model information
+        >>> model.info()  # 显示模型信息
     """
 
     def forward(self, x, *args, **kwargs):
-        """Perform forward pass of the model for either training or inference.
+        """执行模型的前向传播,用于训练或推理。
 
-        If x is a dict, calculates and returns the loss for training. Otherwise, returns predictions for inference.
+        如果x是字典,则计算并返回训练损失。否则,返回推理预测结果。
 
-        Args:
-            x (torch.Tensor | dict): Input tensor for inference, or dict with image tensor and labels for training.
-            *args (Any): Variable length argument list.
-            **kwargs (Any): Arbitrary keyword arguments.
+        参数:
+            x (torch.Tensor | dict): 用于推理的输入张量,或包含图像张量和标签的字典用于训练。
+            *args (Any): 可变长度参数列表。
+            **kwargs (Any): 任意关键字参数。
 
-        Returns:
-            (torch.Tensor): Loss if x is a dict (training), or network predictions (inference).
+        返回:
+            (torch.Tensor): 如果x是字典则返回损失(训练),否则返回网络预测(推理)。
         """
         if isinstance(x, dict):  # for cases of training and validating while training.
             return self.loss(x, *args, **kwargs)
         return self.predict(x, *args, **kwargs)
 
     def predict(self, x, profile=False, visualize=False, augment=False, embed=None):
-        """Perform a forward pass through the network.
+        """通过网络执行前向传播。
 
-        Args:
-            x (torch.Tensor): The input tensor to the model.
-            profile (bool): Print the computation time of each layer if True.
-            visualize (bool): Save the feature maps of the model if True.
-            augment (bool): Augment image during prediction.
-            embed (list, optional): A list of feature vectors/embeddings to return.
+        参数:
+            x (torch.Tensor): 模型的输入张量。
+            profile (bool): 如果为True,打印每层的计算时间。
+            visualize (bool): 如果为True,保存模型的特征图。
+            augment (bool): 在预测期间增强图像。
+            embed (list, optional): 要返回的特征向量/嵌入列表。
 
-        Returns:
-            (torch.Tensor): The last output of the model.
+        返回:
+            (torch.Tensor): 模型的最后一个输出。
         """
         if augment:
             return self._predict_augment(x)
         return self._predict_once(x, profile, visualize, embed)
 
     def _predict_once(self, x, profile=False, visualize=False, embed=None):
-        """Perform a forward pass through the network.
+        """通过网络执行前向传播。
 
-        Args:
-            x (torch.Tensor): The input tensor to the model.
-            profile (bool): Print the computation time of each layer if True.
-            visualize (bool): Save the feature maps of the model if True.
-            embed (list, optional): A list of feature vectors/embeddings to return.
+        参数:
+            x (torch.Tensor): 模型的输入张量。
+            profile (bool): 如果为True,打印每层的计算时间。
+            visualize (bool): 如果为True,保存模型的特征图。
+            embed (list, optional): 要返回的特征向量/嵌入列表。
 
-        Returns:
-            (torch.Tensor): The last output of the model.
+        返回:
+            (torch.Tensor): 模型的最后一个输出。
         """
         y, dt, embeddings = [], [], []  # outputs
         embed = frozenset(embed) if embed is not None else {-1}
@@ -184,7 +183,7 @@ class BaseModel(torch.nn.Module):
         return x
 
     def _predict_augment(self, x):
-        """Perform augmentations on input image x and return augmented inference."""
+        """对输入图像x执行增强并返回增强推理。"""
         LOGGER.warning(
             f"{self.__class__.__name__} does not support 'augment=True' prediction. "
             f"Reverting to single-scale prediction."
@@ -192,12 +191,12 @@ class BaseModel(torch.nn.Module):
         return self._predict_once(x)
 
     def _profile_one_layer(self, m, x, dt):
-        """Profile the computation time and FLOPs of a single layer of the model on a given input.
+        """分析模型单个层在给定输入上的计算时间和FLOPs。
 
-        Args:
-            m (torch.nn.Module): The layer to be profiled.
-            x (torch.Tensor): The input data to the layer.
-            dt (list): A list to store the computation time of the layer.
+        参数:
+            m (torch.nn.Module): 要分析的层。
+            x (torch.Tensor): 层的输入数据。
+            dt (list): 用于存储层计算时间的列表。
         """
         try:
             import thop
@@ -217,11 +216,10 @@ class BaseModel(torch.nn.Module):
             LOGGER.info(f"{sum(dt):10.2f} {'-':>10s} {'-':>10s}  Total")
 
     def fuse(self, verbose=True):
-        """Fuse the `Conv2d()` and `BatchNorm2d()` layers of the model into a single layer for improved computation
-        efficiency.
+        """将模型的`Conv2d()`和`BatchNorm2d()`层融合为单层,以提高计算效率。
 
-        Returns:
-            (torch.nn.Module): The fused model is returned.
+        返回:
+            (torch.nn.Module): 返回融合后的模型。
         """
         if not self.is_fused():
             for m in self.model.modules():
@@ -248,35 +246,35 @@ class BaseModel(torch.nn.Module):
         return self
 
     def is_fused(self, thresh=10):
-        """Check if the model has less than a certain threshold of BatchNorm layers.
+        """检查模型的BatchNorm层数是否少于某个阈值。
 
-        Args:
-            thresh (int, optional): The threshold number of BatchNorm layers.
+        参数:
+            thresh (int, optional): BatchNorm层的阈值数量。
 
-        Returns:
-            (bool): True if the number of BatchNorm layers in the model is less than the threshold, False otherwise.
+        返回:
+            (bool): 如果模型中的BatchNorm层数少于阈值,则返回True,否则返回False。
         """
         bn = tuple(v for k, v in torch.nn.__dict__.items() if "Norm" in k)  # normalization layers, i.e. BatchNorm2d()
         return sum(isinstance(v, bn) for v in self.modules()) < thresh  # True if < 'thresh' BatchNorm layers in model
 
     def info(self, detailed=False, verbose=True, imgsz=640):
-        """Print model information.
+        """打印模型信息。
 
-        Args:
-            detailed (bool): If True, prints out detailed information about the model.
-            verbose (bool): If True, prints out the model information.
-            imgsz (int): The size of the image that the model will be trained on.
+        参数:
+            detailed (bool): 如果为True,打印模型的详细信息。
+            verbose (bool): 如果为True,打印模型信息。
+            imgsz (int): 模型训练的图像大小。
         """
         return model_info(self, detailed=detailed, verbose=verbose, imgsz=imgsz)
 
     def _apply(self, fn):
-        """Apply a function to all tensors in the model that are not parameters or registered buffers.
+        """对模型中所有不是参数或已注册缓冲区的张量应用函数。
 
-        Args:
-            fn (function): The function to apply to the model.
+        参数:
+            fn (function): 要应用于模型的函数。
 
-        Returns:
-            (BaseModel): An updated BaseModel object.
+        返回:
+            (BaseModel): 更新后的BaseModel对象。
         """
         self = super()._apply(fn)
         m = self.model[-1]  # Detect()
@@ -289,11 +287,11 @@ class BaseModel(torch.nn.Module):
         return self
 
     def load(self, weights, verbose=True):
-        """Load weights into the model.
+        """将权重加载到模型中。
 
-        Args:
-            weights (dict | torch.nn.Module): The pre-trained weights to be loaded.
-            verbose (bool, optional): Whether to log the transfer progress.
+        参数:
+            weights (dict | torch.nn.Module): 要加载的预训练权重。
+            verbose (bool, optional): 是否记录传输进度。
         """
         model = weights["model"] if isinstance(weights, dict) else weights  # torchvision models are not dicts
         csd = model.float().state_dict()  # checkpoint state_dict as FP32
@@ -314,11 +312,11 @@ class BaseModel(torch.nn.Module):
             LOGGER.info(f"Transferred {len_updated_csd}/{len(self.model.state_dict())} items from pretrained weights")
 
     def loss(self, batch, preds=None):
-        """Compute loss.
+        """计算损失。
 
-        Args:
-            batch (dict): Batch to compute loss on.
-            preds (torch.Tensor | list[torch.Tensor], optional): Predictions.
+        参数:
+            batch (dict): 要计算损失的批次。
+            preds (torch.Tensor | list[torch.Tensor], optional): 预测结果。
         """
         if getattr(self, "criterion", None) is None:
             self.criterion = self.init_criterion()
@@ -328,46 +326,45 @@ class BaseModel(torch.nn.Module):
         return self.criterion(preds, batch)
 
     def init_criterion(self):
-        """Initialize the loss criterion for the BaseModel."""
+        """初始化BaseModel的损失标准。"""
         raise NotImplementedError("compute_loss() needs to be implemented by task heads")
 
 
 class DetectionModel(BaseModel):
-    """YOLO detection model.
+    """YOLO目标检测模型。
 
-    This class implements the YOLO detection architecture, handling model initialization, forward pass, augmented
-    inference, and loss computation for object detection tasks.
+    此类实现YOLO检测架构,处理模型初始化、前向传播、增强推理和目标检测任务的损失计算。
 
-    Attributes:
-        yaml (dict): Model configuration dictionary.
-        model (torch.nn.Sequential): The neural network model.
-        save (list): List of layer indices to save outputs from.
-        names (dict): Class names dictionary.
-        inplace (bool): Whether to use inplace operations.
-        end2end (bool): Whether the model uses end-to-end detection.
-        stride (torch.Tensor): Model stride values.
+    属性:
+        yaml (dict): 模型配置字典。
+        model (torch.nn.Sequential): 神经网络模型。
+        save (list): 要保存输出的层索引列表。
+        names (dict): 类名字典。
+        inplace (bool): 是否使用原地操作。
+        end2end (bool): 模型是否使用端到端检测。
+        stride (torch.Tensor): 模型步长值。
 
-    Methods:
-        __init__: Initialize the YOLO detection model.
-        _predict_augment: Perform augmented inference.
-        _descale_pred: De-scale predictions following augmented inference.
-        _clip_augmented: Clip YOLO augmented inference tails.
-        init_criterion: Initialize the loss criterion.
+    方法:
+        __init__: 初始化YOLO检测模型。
+        _predict_augment: 执行增强推理。
+        _descale_pred: 在增强推理后对预测结果进行反缩放。
+        _clip_augmented: 裁剪YOLO增强推理的尾部。
+        init_criterion: 初始化损失标准。
 
-    Examples:
-        Initialize a detection model
+    示例:
+        初始化检测模型
         >>> model = DetectionModel("yolo11n.yaml", ch=3, nc=80)
         >>> results = model.predict(image_tensor)
     """
 
     def __init__(self, cfg="yolo11n.yaml", ch=3, nc=None, verbose=True):
-        """Initialize the YOLO detection model with the given config and parameters.
+        """使用给定的配置和参数初始化YOLO目标检测模型。
 
-        Args:
-            cfg (str | dict): Model configuration file path or dictionary.
-            ch (int): Number of input channels.
-            nc (int, optional): Number of classes.
-            verbose (bool): Whether to display model information.
+        参数:
+            cfg (str | dict): 模型配置文件路径或字典。
+            ch (int): 输入通道数。
+            nc (int, optional): 类别数。
+            verbose (bool): 是否显示模型信息。
         """
         super().__init__()
         self.yaml = cfg if isinstance(cfg, dict) else yaml_model_load(cfg)  # cfg dict
@@ -485,97 +482,94 @@ class DetectionModel(BaseModel):
 
 
 class OBBModel(DetectionModel):
-    """YOLO Oriented Bounding Box (OBB) model.
+    """YOLO旋转边界框(OBB)模型。
 
-    This class extends DetectionModel to handle oriented bounding box detection tasks, providing specialized loss
-    computation for rotated object detection.
+    此类扩展DetectionModel以处理旋转边界框检测任务,为旋转目标检测提供专门的损失计算。
 
-    Methods:
-        __init__: Initialize YOLO OBB model.
-        init_criterion: Initialize the loss criterion for OBB detection.
+    方法:
+        __init__: 初始化YOLO OBB模型。
+        init_criterion: 初始化OBB检测的损失标准。
 
-    Examples:
-        Initialize an OBB model
+    示例:
+        初始化OBB模型
         >>> model = OBBModel("yolo11n-obb.yaml", ch=3, nc=80)
         >>> results = model.predict(image_tensor)
     """
 
     def __init__(self, cfg="yolo11n-obb.yaml", ch=3, nc=None, verbose=True):
-        """Initialize YOLO OBB model with given config and parameters.
+        """使用给定的配置和参数初始化YOLO OBB模型。
 
-        Args:
-            cfg (str | dict): Model configuration file path or dictionary.
-            ch (int): Number of input channels.
-            nc (int, optional): Number of classes.
-            verbose (bool): Whether to display model information.
+        参数:
+            cfg (str | dict): 模型配置文件路径或字典。
+            ch (int): 输入通道数。
+            nc (int, optional): 类别数。
+            verbose (bool): 是否显示模型信息。
         """
         super().__init__(cfg=cfg, ch=ch, nc=nc, verbose=verbose)
 
     def init_criterion(self):
-        """Initialize the loss criterion for the model."""
+        """初始化模型的损失标准。"""
         return v8OBBLoss(self)
 
 
 class SegmentationModel(DetectionModel):
-    """YOLO segmentation model.
+    """YOLO分割模型。
 
-    This class extends DetectionModel to handle instance segmentation tasks, providing specialized loss computation for
-    pixel-level object detection and segmentation.
+    此类扩展DetectionModel以处理实例分割任务,为像素级目标检测和分割提供专门的损失计算。
 
-    Methods:
-        __init__: Initialize YOLO segmentation model.
-        init_criterion: Initialize the loss criterion for segmentation.
+    方法:
+        __init__: 初始化YOLO分割模型。
+        init_criterion: 初始化分割的损失标准。
 
-    Examples:
-        Initialize a segmentation model
+    示例:
+        初始化分割模型
         >>> model = SegmentationModel("yolo11n-seg.yaml", ch=3, nc=80)
         >>> results = model.predict(image_tensor)
     """
 
     def __init__(self, cfg="yolo11n-seg.yaml", ch=3, nc=None, verbose=True):
-        """Initialize Ultralytics YOLO segmentation model with given config and parameters.
+        """使用给定的配置和参数初始化Ultralytics YOLO分割模型。
 
-        Args:
-            cfg (str | dict): Model configuration file path or dictionary.
-            ch (int): Number of input channels.
-            nc (int, optional): Number of classes.
-            verbose (bool): Whether to display model information.
+        参数:
+            cfg (str | dict): 模型配置文件路径或字典。
+            ch (int): 输入通道数。
+            nc (int, optional): 类别数。
+            verbose (bool): 是否显示模型信息。
         """
         super().__init__(cfg=cfg, ch=ch, nc=nc, verbose=verbose)
 
     def init_criterion(self):
-        """Initialize the loss criterion for the SegmentationModel."""
+        """初始化SegmentationModel的损失标准。"""
         return v8SegmentationLoss(self)
 
 
 class PoseModel(DetectionModel):
-    """YOLO pose model.
+    """YOLO姿态估计模型。
 
-    This class extends DetectionModel to handle human pose estimation tasks, providing specialized loss computation for
-    keypoint detection and pose estimation.
+    此类扩展DetectionModel以处理人体姿态估计任务,为关键点检测和姿态估计提供专门的损失计算。
 
-    Attributes:
-        kpt_shape (tuple): Shape of keypoints data (num_keypoints, num_dimensions).
+    属性:
+        kpt_shape (tuple): 关键点数据的形状(关键点数量,维度数)。
 
-    Methods:
-        __init__: Initialize YOLO pose model.
-        init_criterion: Initialize the loss criterion for pose estimation.
+    方法:
+        __init__: 初始化YOLO姿态估计模型。
+        init_criterion: 初始化姿态估计的损失标准。
 
-    Examples:
-        Initialize a pose model
+    示例:
+        初始化姿态估计模型
         >>> model = PoseModel("yolo11n-pose.yaml", ch=3, nc=1, data_kpt_shape=(17, 3))
         >>> results = model.predict(image_tensor)
     """
 
     def __init__(self, cfg="yolo11n-pose.yaml", ch=3, nc=None, data_kpt_shape=(None, None), verbose=True):
-        """Initialize Ultralytics YOLO Pose model.
+        """初始化Ultralytics YOLO姿态估计模型。
 
-        Args:
-            cfg (str | dict): Model configuration file path or dictionary.
-            ch (int): Number of input channels.
-            nc (int, optional): Number of classes.
-            data_kpt_shape (tuple): Shape of keypoints data.
-            verbose (bool): Whether to display model information.
+        参数:
+            cfg (str | dict): 模型配置文件路径或字典。
+            ch (int): 输入通道数。
+            nc (int, optional): 类别数。
+            data_kpt_shape (tuple): 关键点数据的形状。
+            verbose (bool): 是否显示模型信息。
         """
         if not isinstance(cfg, dict):
             cfg = yaml_model_load(cfg)  # load model YAML
@@ -590,25 +584,24 @@ class PoseModel(DetectionModel):
 
 
 class ClassificationModel(BaseModel):
-    """YOLO classification model.
+    """YOLO分类模型。
 
-    This class implements the YOLO classification architecture for image classification tasks, providing model
-    initialization, configuration, and output reshaping capabilities.
+    此类实现YOLO分类架构用于图像分类任务,提供模型初始化、配置和输出重塑功能。
 
-    Attributes:
-        yaml (dict): Model configuration dictionary.
-        model (torch.nn.Sequential): The neural network model.
-        stride (torch.Tensor): Model stride values.
-        names (dict): Class names dictionary.
+    属性:
+        yaml (dict): 模型配置字典。
+        model (torch.nn.Sequential): 神经网络模型。
+        stride (torch.Tensor): 模型步长值。
+        names (dict): 类名字典。
 
-    Methods:
-        __init__: Initialize ClassificationModel.
-        _from_yaml: Set model configurations and define architecture.
-        reshape_outputs: Update model to specified class count.
-        init_criterion: Initialize the loss criterion.
+    方法:
+        __init__: 初始化ClassificationModel。
+        _from_yaml: 设置模型配置并定义架构。
+        reshape_outputs: 更新模型到指定的类别数。
+        init_criterion: 初始化损失标准。
 
-    Examples:
-        Initialize a classification model
+    示例:
+        初始化分类模型
         >>> model = ClassificationModel("yolo11n-cls.yaml", ch=3, nc=1000)
         >>> results = model.predict(image_tensor)
     """
@@ -682,24 +675,22 @@ class ClassificationModel(BaseModel):
 
 
 class RTDETRDetectionModel(DetectionModel):
-    """RTDETR (Real-time DEtection and Tracking using Transformers) Detection Model class.
+    """RTDETR(基于Transformer的实时检测和跟踪)检测模型类。
 
-    This class is responsible for constructing the RTDETR architecture, defining loss functions, and facilitating both
-    the training and inference processes. RTDETR is an object detection and tracking model that extends from the
-    DetectionModel base class.
+    此类负责构建RTDETR架构,定义损失函数,并促进训练和推理过程。RTDETR是一个目标检测和跟踪模型,扩展自DetectionModel基类。
 
-    Attributes:
-        nc (int): Number of classes for detection.
-        criterion (RTDETRDetectionLoss): Loss function for training.
+    属性:
+        nc (int): 检测的类别数。
+        criterion (RTDETRDetectionLoss): 用于训练的损失函数。
 
-    Methods:
-        __init__: Initialize the RTDETRDetectionModel.
-        init_criterion: Initialize the loss criterion.
-        loss: Compute loss for training.
-        predict: Perform forward pass through the model.
+    方法:
+        __init__: 初始化RTDETRDetectionModel。
+        init_criterion: 初始化损失标准。
+        loss: 计算训练损失。
+        predict: 通过模型执行前向传播。
 
-    Examples:
-        Initialize an RTDETR model
+    示例:
+        初始化RTDETR模型
         >>> model = RTDETRDetectionModel("rtdetr-l.yaml", ch=3, nc=80)
         >>> results = model.predict(image_tensor)
     """
@@ -818,24 +809,23 @@ class RTDETRDetectionModel(DetectionModel):
 
 
 class WorldModel(DetectionModel):
-    """YOLOv8 World Model.
+    """YOLOv8 World模型。
 
-    This class implements the YOLOv8 World model for open-vocabulary object detection, supporting text-based class
-    specification and CLIP model integration for zero-shot detection capabilities.
+    此类实现YOLOv8 World模型用于开放词汇目标检测,支持基于文本的类别规范和CLIP模型集成以实现零样本检测能力。
 
-    Attributes:
-        txt_feats (torch.Tensor): Text feature embeddings for classes.
-        clip_model (torch.nn.Module): CLIP model for text encoding.
+    属性:
+        txt_feats (torch.Tensor): 类别的文本特征嵌入。
+        clip_model (torch.nn.Module): 用于文本编码的CLIP模型。
 
-    Methods:
-        __init__: Initialize YOLOv8 world model.
-        set_classes: Set classes for offline inference.
-        get_text_pe: Get text positional embeddings.
-        predict: Perform forward pass with text features.
-        loss: Compute loss with text features.
+    方法:
+        __init__: 初始化YOLOv8 world模型。
+        set_classes: 设置类别用于离线推理。
+        get_text_pe: 获取文本位置嵌入。
+        predict: 使用文本特征执行前向传播。
+        loss: 使用文本特征计算损失。
 
-    Examples:
-        Initialize a world model
+    示例:
+        初始化world模型
         >>> model = WorldModel("yolov8s-world.yaml", ch=3, nc=80)
         >>> model.set_classes(["person", "car", "bicycle"])
         >>> results = model.predict(image_tensor)
@@ -948,28 +938,27 @@ class WorldModel(DetectionModel):
 
 
 class YOLOEModel(DetectionModel):
-    """YOLOE detection model.
+    """YOLOE目标检测模型。
 
-    This class implements the YOLOE architecture for efficient object detection with text and visual prompts, supporting
-    both prompt-based and prompt-free inference modes.
+    此类实现YOLOE架构用于高效的目标检测,支持文本和视觉提示,支持基于提示和无提示的推理模式。
 
-    Attributes:
-        pe (torch.Tensor): Prompt embeddings for classes.
-        clip_model (torch.nn.Module): CLIP model for text encoding.
+    属性:
+        pe (torch.Tensor): 类别的提示嵌入。
+        clip_model (torch.nn.Module): 用于文本编码的CLIP模型。
 
-    Methods:
-        __init__: Initialize YOLOE model.
-        get_text_pe: Get text positional embeddings.
-        get_visual_pe: Get visual embeddings.
-        set_vocab: Set vocabulary for prompt-free model.
-        get_vocab: Get fused vocabulary layer.
-        set_classes: Set classes for offline inference.
-        get_cls_pe: Get class positional embeddings.
-        predict: Perform forward pass with prompts.
-        loss: Compute loss with prompts.
+    方法:
+        __init__: 初始化YOLOE模型。
+        get_text_pe: 获取文本位置嵌入。
+        get_visual_pe: 获取视觉嵌入。
+        set_vocab: 为无提示模型设置词汇表。
+        get_vocab: 获取融合的词汇表层。
+        set_classes: 设置类别用于离线推理。
+        get_cls_pe: 获取类别位置嵌入。
+        predict: 使用提示执行前向传播。
+        loss: 使用提示计算损失。
 
-    Examples:
-        Initialize a YOLOE model
+    示例:
+        初始化YOLOE模型
         >>> model = YOLOEModel("yoloe-v8s.yaml", ch=3, nc=80)
         >>> results = model.predict(image_tensor, tpe=text_embeddings)
     """
@@ -1187,17 +1176,16 @@ class YOLOEModel(DetectionModel):
 
 
 class YOLOESegModel(YOLOEModel, SegmentationModel):
-    """YOLOE segmentation model.
+    """YOLOE分割模型。
 
-    This class extends YOLOEModel to handle instance segmentation tasks with text and visual prompts, providing
-    specialized loss computation for pixel-level object detection and segmentation.
+    此类扩展YOLOEModel以处理带有文本和视觉提示的实例分割任务,为像素级目标检测和分割提供专门的损失计算。
 
-    Methods:
-        __init__: Initialize YOLOE segmentation model.
-        loss: Compute loss with prompts for segmentation.
+    方法:
+        __init__: 初始化YOLOE分割模型。
+        loss: 使用提示计算分割损失。
 
-    Examples:
-        Initialize a YOLOE segmentation model
+    示例:
+        初始化YOLOE分割模型
         >>> model = YOLOESegModel("yoloe-v8s-seg.yaml", ch=3, nc=80)
         >>> results = model.predict(image_tensor, tpe=text_embeddings)
     """
@@ -1232,17 +1220,16 @@ class YOLOESegModel(YOLOEModel, SegmentationModel):
 
 
 class Ensemble(torch.nn.ModuleList):
-    """Ensemble of models.
+    """模型集成。
 
-    This class allows combining multiple YOLO models into an ensemble for improved performance through model averaging
-    or other ensemble techniques.
+    此类允许将多个YOLO模型组合成集成,通过模型平均或其他集成技术提高性能。
 
-    Methods:
-        __init__: Initialize an ensemble of models.
-        forward: Generate predictions from all models in the ensemble.
+    方法:
+        __init__: 初始化模型集成。
+        forward: 从集成中的所有模型生成预测。
 
-    Examples:
-        Create an ensemble of models
+    示例:
+        创建模型集成
         >>> ensemble = Ensemble()
         >>> ensemble.append(model1)
         >>> ensemble.append(model2)
@@ -1325,29 +1312,29 @@ def temporary_modules(modules=None, attributes=None):
 
 
 class SafeClass:
-    """A placeholder class to replace unknown classes during unpickling."""
+    """在反序列化期间替换未知类的占位符类。"""
 
     def __init__(self, *args, **kwargs):
-        """Initialize SafeClass instance, ignoring all arguments."""
+        """初始化SafeClass实例,忽略所有参数。"""
         pass
 
     def __call__(self, *args, **kwargs):
-        """Run SafeClass instance, ignoring all arguments."""
+        """运行SafeClass实例,忽略所有参数。"""
         pass
 
 
 class SafeUnpickler(pickle.Unpickler):
-    """Custom Unpickler that replaces unknown classes with SafeClass."""
+    """用SafeClass替换未知类的自定义Unpickler。"""
 
     def find_class(self, module, name):
-        """Attempt to find a class, returning SafeClass if not among safe modules.
+        """尝试查找类,如果不在安全模块中则返回SafeClass。
 
-        Args:
-            module (str): Module name.
-            name (str): Class name.
+        参数:
+            module (str): 模块名称。
+            name (str): 类名称。
 
-        Returns:
-            (type): Found class or SafeClass.
+        返回:
+            (type): 找到的类或SafeClass。
         """
         safe_modules = (
             "torch",
@@ -1365,19 +1352,19 @@ class SafeUnpickler(pickle.Unpickler):
 
 
 def torch_safe_load(weight, safe_only=False):
-    """Attempt to load a PyTorch model with the torch.load() function. If a ModuleNotFoundError is raised, it catches
-    the error, logs a warning message, and attempts to install the missing module via the check_requirements()
-    function. After installation, the function again attempts to load the model using torch.load().
+    """尝试使用torch.load()函数加载PyTorch模型。如果引发ModuleNotFoundError,则捕获错误,
+    记录警告消息,并尝试通过check_requirements()函数安装缺失的模块。安装后,
+    该函数再次尝试使用torch.load()加载模型。
 
-    Args:
-        weight (str): The file path of the PyTorch model.
-        safe_only (bool): If True, replace unknown classes with SafeClass during loading.
+    参数:
+        weight (str): PyTorch模型的文件路径。
+        safe_only (bool): 如果为True,在加载期间用SafeClass替换未知类。
 
-    Returns:
-        ckpt (dict): The loaded model checkpoint.
-        file (str): The loaded filename.
+    返回:
+        ckpt (dict): 加载的模型检查点。
+        file (str): 加载的文件名。
 
-    Examples:
+    示例:
         >>> from ultralytics.nn.tasks import torch_safe_load
         >>> ckpt, file = torch_safe_load("path/to/best.pt", safe_only=True)
     """
@@ -1446,17 +1433,17 @@ def torch_safe_load(weight, safe_only=False):
 
 
 def load_checkpoint(weight, device=None, inplace=True, fuse=False):
-    """Load a single model weights.
+    """加载单个模型权重。
 
-    Args:
-        weight (str | Path): Model weight path.
-        device (torch.device, optional): Device to load model to.
-        inplace (bool): Whether to do inplace operations.
-        fuse (bool): Whether to fuse model.
+    参数:
+        weight (str | Path): 模型权重路径。
+        device (torch.device, optional): 要加载模型的设备。
+        inplace (bool): 是否执行原地操作。
+        fuse (bool): 是否融合模型。
 
-    Returns:
-        model (torch.nn.Module): Loaded model.
-        ckpt (dict): Model checkpoint dictionary.
+    返回:
+        model (torch.nn.Module): 加载的模型。
+        ckpt (dict): 模型检查点字典。
     """
     ckpt, weight = torch_safe_load(weight)  # load ckpt
     args = {**DEFAULT_CFG_DICT, **(ckpt.get("train_args", {}))}  # combine model and default args, preferring model args
@@ -1483,16 +1470,16 @@ def load_checkpoint(weight, device=None, inplace=True, fuse=False):
 
 
 def parse_model(d, ch, verbose=True):
-    """Parse a YOLO model.yaml dictionary into a PyTorch model.
+    """将YOLO model.yaml字典解析为PyTorch模型。
 
-    Args:
-        d (dict): Model dictionary.
-        ch (int): Input channels.
-        verbose (bool): Whether to print model details.
+    参数:
+        d (dict): 模型字典。
+        ch (int): 输入通道数。
+        verbose (bool): 是否打印模型详细信息。
 
-    Returns:
-        model (torch.nn.Sequential): PyTorch model.
-        save (list): Sorted list of output layers.
+    返回:
+        model (torch.nn.Sequential): PyTorch模型。
+        save (list): 输出层的排序列表。
     """
     import ast
 
@@ -1661,13 +1648,13 @@ def parse_model(d, ch, verbose=True):
 
 
 def yaml_model_load(path):
-    """Load a YOLOv8 model from a YAML file.
+    """从YAML文件加载YOLOv8模型。
 
-    Args:
-        path (str | Path): Path to the YAML file.
+    参数:
+        path (str | Path): YAML文件的路径。
 
-    Returns:
-        (dict): Model dictionary.
+    返回:
+        (dict): 模型字典。
     """
     path = Path(path)
     if path.stem in (f"yolov{d}{x}6" for x in "nsmlx" for d in (5, 8)):
@@ -1684,13 +1671,13 @@ def yaml_model_load(path):
 
 
 def guess_model_scale(model_path):
-    """Extract the size character n, s, m, l, or x of the model's scale from the model path.
+    """从模型路径中提取模型比例的大小字符n、s、m、l或x。
 
-    Args:
-        model_path (str | Path): The path to the YOLO model's YAML file.
+    参数:
+        model_path (str | Path): YOLO模型的YAML文件路径。
 
-    Returns:
-        (str): The size character of the model's scale (n, s, m, l, or x).
+    返回:
+        (str): 模型比例的大小字符(n、s、m、l或x)。
     """
     try:
         return re.search(r"yolo(e-)?[v]?\d+([nslmx])", Path(model_path).stem).group(2)
@@ -1699,13 +1686,13 @@ def guess_model_scale(model_path):
 
 
 def guess_model_task(model):
-    """Guess the task of a PyTorch model from its architecture or configuration.
+    """从PyTorch模型的架构或配置中猜测其任务。
 
-    Args:
-        model (torch.nn.Module | dict): PyTorch model or model configuration in YAML format.
+    参数:
+        model (torch.nn.Module | dict): PyTorch模型或YAML格式的模型配置。
 
-    Returns:
-        (str): Task of the model ('detect', 'segment', 'classify', 'pose', 'obb').
+    返回:
+        (str): 模型的任务('detect', 'segment', 'classify', 'pose', 'obb')。
     """
 
     def cfg2task(cfg):
